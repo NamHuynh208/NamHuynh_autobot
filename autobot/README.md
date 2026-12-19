@@ -1,6 +1,6 @@
 # AutoBot
 
-AutoBot gom tin nhắn văn bản Discord và Messenger vào SQLite, tạo bản tin AI tiếng Việt, lưu trên dashboard **https://autobot.example.com** và gửi qua Facebook Page Messenger khi còn trong cửa sổ nhắn tin của Meta. Một tiến trình FastAPI phục vụ giao diện, API, Discord Gateway, Matrix sync và scheduler; không cần Node.js để build hoặc deploy.
+AutoBot collects Discord and Messenger text messages into SQLite, writes Vietnamese AI digests, keeps them on the dashboard at **https://autobot.example.com** and sends them through Facebook Page Messenger while Meta's messaging window is open. One FastAPI process serves the UI, API, Discord Gateway, Matrix sync and scheduler; no Node.js is needed to build or deploy.
 
 ```text
 autobot/
@@ -14,12 +14,12 @@ autobot/
 ├── deploy/
 │   ├── configure_matrix.py, profiles.env
 │   └── autobot.service, cloudflared.yml
-└── tests/                      # unittest; không cần token thật
+└── tests/                      # unittest; no real tokens needed
 ```
 
-## 1. Cài trên Ubuntu
+## 1. Install on Ubuntu
 
-Chép **nội dung thư mục `autobot/`**, gồm các dotfile, vào `/opt/autobot`. Chạy lệnh dưới đây trong shell có quyền quản lý Docker (dùng `sudo` nếu cần; quyền Docker tương đương root). Dùng Docker Engine từ 28 trở lên để tránh các vấn đề phân lập loopback đã biết ở phiên bản cũ.
+Copy the **contents of the `autobot/` folder**, including dotfiles, to `/opt/autobot`. Run the commands below in a shell that can manage Docker (use `sudo` if needed; Docker access is equivalent to root). Use Docker Engine 28 or later to avoid known loopback isolation problems in older versions.
 
 ```bash
 cd /opt/autobot
@@ -30,10 +30,10 @@ chmod 600 .env
 openssl rand -hex 32
 ```
 
-Đặt chuỗi ngẫu nhiên trên làm `ADMIN_PASSWORD` trong `.env` bằng trình soạn thảo trên server. Các giá trị bí mật để trống trong mẫu là thông tin bạn tự cấp; đừng commit `.env`, dùng `set -x`, hoặc chia sẻ đầu ra đầy đủ của `docker compose config` (có thể in secrets). Nếu giá trị chứa `$` hoặc `#`, dùng nháy đơn theo cú pháp Compose `.env`.
+Set the random string above as `ADMIN_PASSWORD` in `.env` with an editor on the server. Secrets left empty in the sample are values you provide yourself; never commit `.env`, use `set -x`, or share the full output of `docker compose config` (it can print secrets). If a value contains `$` or `#`, wrap it in single quotes as Compose `.env` syntax requires.
 
-- **Discord (tùy chọn):** Listener dùng `DISCORD_USER_TOKEN` của chính tài khoản bạn, không dùng Bot Token hoặc Message Content Intent. Chỉ thu tin ở kênh máy chủ mà tài khoản đã được phép xem, và chỉ lưu các Channel ID trong whitelist. Bật Developer Mode trong Discord, chọn **Copy Channel ID** (thread có ID riêng) và nhập trên dashboard. Listener không gửi tin, không thu DM, bot, webhook, file đính kèm hoặc lịch sử lúc ngắt kết nối. [Discord không cho phép self-bot và có thể khóa tài khoản](https://support.discord.com/hc/en-us/articles/115002192352-Automated-User-Accounts-Self-Bots). Token là bí mật cấp phiên, không được giới hạn theo whitelist; không chia sẻ token, giữ `.env` riêng tư, và để trống biến nếu không muốn chấp nhận rủi ro. Khi nâng cấp, bỏ cấu hình token bot cũ và rebuild image. Không cài `discord.py` và `discord.py-self` chung một môi trường Python vì cả hai cùng cung cấp module `discord`.
-- **AI:** Đặt `OPENAI_BASE_URL` là base URL HTTPS của nhà cung cấp (thường kết thúc bằng `/v1`, không gồm `/chat/completions`), `OPENAI_MODEL` và `OPENAI_API_KEY`. Endpoint phải hỗ trợ `POST /chat/completions`, trả JSON hoặc khối `json` trong `choices[0].message.content`. Web được chỉnh path/model và đổi origin trong danh sách `OPENAI_ALLOWED_ORIGINS` (các origin HTTPS cách nhau bằng dấu phẩy). Chỉ thêm origin đáng tin: chúng nhận cùng API key và nội dung tin nhắn. Nếu dùng CA riêng, thêm CA tin cậy vào image; không tắt TLS hoặc tự chuyển hướng request.
+- **Discord (optional):** the listener uses the `DISCORD_USER_TOKEN` of your own account, not a Bot Token or the Message Content Intent. It only collects messages from server channels the account can already view, and only stores Channel IDs in the whitelist. Turn on Developer Mode in Discord, choose **Copy Channel ID** (threads have their own IDs) and enter it on the dashboard. The listener sends nothing and does not collect DMs, bots, webhooks, attachments or messages missed while disconnected. [Discord does not allow self-bots and may ban the account](https://support.discord.com/hc/en-us/articles/115002192352-Automated-User-Accounts-Self-Bots). The token is a session-level secret that the whitelist does not limit; never share it, keep `.env` private, and leave the variable empty if you do not accept the risk. When upgrading, remove the old bot token setting and rebuild the image. Do not install `discord.py` and `discord.py-self` in the same Python environment, because both provide the `discord` module.
+- **AI:** set `OPENAI_BASE_URL` to the provider's HTTPS base URL (usually ending in `/v1`, without `/chat/completions`), plus `OPENAI_MODEL` and `OPENAI_API_KEY`. The endpoint must support `POST /chat/completions` and return JSON or a `json` block in `choices[0].message.content`. The web UI can change the path and model, and switch origin within the `OPENAI_ALLOWED_ORIGINS` list (comma-separated HTTPS origins). Add only origins you trust: they receive the same API key and message content. For a private CA, add the trusted CA to the image; do not disable TLS or redirect requests automatically.
 
 ```bash
 docker compose config --quiet
@@ -42,11 +42,11 @@ docker compose up -d autobot
 curl -fsS http://127.0.0.1:8080/healthz
 ```
 
-**Theo dõi cả server Discord:** Sau khi bật Developer Mode, bấm chuột phải vào biểu tượng server → **Copy Server ID**. Dán ID vào **Cấu hình → Discord · Server IDs theo dõi** và bấm **Lưu cấu hình**. Không cần liệt kê từng Channel ID hoặc khởi động lại sau khi lưu. Bạn vẫn có thể theo dõi riêng kênh ở server khác. Thêm Channel ID hoặc Thread ID vào danh sách bỏ qua để loại trừ; bỏ qua kênh cha cũng loại các thread của kênh đó. Chỉ thêm server mà bạn được phép thu thập nội dung. Chỉ thu tin mới; lịch sử đã lưu không bị xóa, và tin cũ chưa có Server ID chỉ được truy vấn qua whitelist Channel ID.
+**Following a whole Discord server:** with Developer Mode on, right-click the server icon → **Copy Server ID**. Paste the ID into **Cấu hình → Discord · Server IDs theo dõi** (Settings → Discord · Followed server IDs) and click **Lưu cấu hình** (Save settings). You do not need to list each Channel ID or restart after saving. You can still follow individual channels on other servers. Add a Channel ID or Thread ID to the ignore list to exclude it; ignoring a parent channel also excludes its threads. Add only servers whose content you are allowed to collect. Only new messages are collected; saved history is not deleted, and old messages without a Server ID can be queried only through the Channel ID whitelist.
 
-## 2. Messenger: Synapse riêng + mautrix-meta
+## 2. Messenger: private Synapse + mautrix-meta
 
-Chạy đoạn sau **một lần** cho cài mới. Với `sudo docker`, dùng nhất quán ở các lệnh. `runtime/mautrix` giữ session Meta; `runtime/synapse` giữ phòng/tin nhắn Matrix. AutoBot không đọc file DB của bridge. Synapse chạy SQLite cho triển khai cá nhân, mautrix-meta chạy SQLite riêng; nếu triển khai nhiều tài khoản hoặc tăng tải, chuyển Synapse sang PostgreSQL theo hướng dẫn upstream. Không chia sẻ các thư mục này giữa nhiều instance.
+Run the following **once** for a new installation. If you use `sudo docker`, use it consistently in every command. `runtime/mautrix` holds the Meta session; `runtime/synapse` holds Matrix rooms and messages. AutoBot does not read the bridge's DB file. Synapse runs on SQLite for a personal deployment, and mautrix-meta has its own SQLite; for several accounts or higher load, move Synapse to PostgreSQL following the upstream guide. Do not share these folders between instances.
 
 ```bash
 cd /opt/autobot
@@ -62,30 +62,30 @@ docker compose --profile messenger up -d
 curl -fsS http://127.0.0.1:8008/_matrix/client/versions
 ```
 
-Hai lần chạy `mautrix-meta` ở trên lần lượt sinh `config.yaml` và `registration.yaml`, rồi thoát. Nếu dùng Docker Compose cũ chưa có `run --cap-add`, nâng cấp plugin Compose trước. Script ghi appservice registration vào Synapse, cấp quyền chỉ đọc cho file token webhook nội bộ. `MATRIX_DOMAIN` mặc định là `matrix.autobot.internal` và **không cần DNS công khai**; không đổi sau khi tạo tài khoản.
+The two `mautrix-meta` runs above generate `config.yaml` and `registration.yaml` in turn, then exit. If your Docker Compose is too old to support `run --cap-add`, upgrade the Compose plugin first. The script writes the appservice registration into Synapse and makes the internal webhook token file read-only. `MATRIX_DOMAIN` defaults to `matrix.autobot.internal` and **needs no public DNS**; do not change it after creating accounts.
 
-### Tạo tài khoản Matrix và đăng nhập Meta
+### Create Matrix accounts and log in to Meta
 
-1. Tạo hai tài khoản Matrix cục bộ **không phải admin**. Lệnh hỏi mật khẩu qua prompt; dùng hai mật khẩu riêng, dài và ngẫu nhiên.
+1. Create two local, **non-admin** Matrix accounts. The command prompts for a password; use two separate, long, random passwords.
 
    ```bash
    docker compose --profile messenger exec synapse register_new_matrix_user -c /data/homeserver.yaml -u bridgeowner --no-admin http://127.0.0.1:8008
    docker compose --profile messenger exec synapse register_new_matrix_user -c /data/homeserver.yaml -u autobot-reader --no-admin http://127.0.0.1:8008
    ```
 
-2. Từ máy cá nhân, dùng SSH port forwarding (nếu SSH dùng alias, nhập alias vào prompt). Dùng ứng dụng Matrix desktop mà bạn tin cậy có hỗ trợ homeserver tùy chỉnh và loopback HTTP, chẳng hạn Element Desktop; chọn **Other homeserver** `http://127.0.0.1:18008`. Không publish Synapse qua Tunnel.
+2. From your own computer, use SSH port forwarding (if you use an SSH alias, enter it at the prompt). Use a Matrix desktop app you trust that supports custom homeservers and loopback HTTP, such as Element Desktop; choose **Other homeserver** `http://127.0.0.1:18008`. Do not publish Synapse through the Tunnel.
 
    ```bash
-   read -rp 'SSH host/alias của Ubuntu: ' SSH_HOST
+   read -rp 'Ubuntu SSH host/alias: ' SSH_HOST
    ssh -N -L 127.0.0.1:18008:127.0.0.1:8008 "$SSH_HOST"
    ```
 
-3. Đăng nhập Matrix bằng `bridgeowner`. Mở **phòng quản lý riêng**, chỉ có bạn và `@facebookbot:matrix.autobot.internal`. Trong phòng quản lý này gửi `login messenger` và chờ bot yêu cầu cookie. Đây là lệnh Matrix, **không gửi vào phòng Messenger đã bridge**. Dùng chính tài khoản Meta của bạn, đã bật 2FA.
-4. Mở cửa sổ riêng tư trên **máy cá nhân**, vào `https://www.messenger.com/`, đăng nhập bình thường. Trong DevTools → **Network** → **Fetch/XHR**, lọc `graphql`. Chọn một request tới đúng website Meta đã đăng nhập, bấm **Copy → Copy as cURL (POSIX)** hoặc Firefox **Copy as cURL**. Nếu đang dùng luồng `login facebook`, làm tương tự trên `https://www.facebook.com/`. **Không chạy lệnh cURL này**, không dán vào terminal, dashboard, dịch vụ paste hay gửi cho người khác. Dán trực tiếp vào đúng phòng quản lý riêng để bot phân tích theo [tài liệu xác thực mautrix](https://docs.mau.fi/bridges/go/meta/authentication.html). Cookie cấp quyền như phiên đăng nhập; nếu clipboard đồng bộ lên cloud thì tắt trước. Chỉ dùng cách này trên Synapse và máy mình tin cậy.
-5. Sau khi bot xác nhận, xóa/redact tin cookie nếu còn hiển thị, xóa clipboard, đóng cửa sổ riêng tư. Redact **không bảo đảm** xóa khỏi backup/cơ sở dữ liệu. Nếu Meta yêu cầu checkpoint, xử lý trong ứng dụng/trang Meta chính thức; không lặp login tự động. Thu hồi phiên Meta nếu nghi lộ. Không bảo đảm tài khoản không bị checkpoint, kể cả khi chỉ thu thập. Nếu phòng quản lý bật mã hóa Matrix, bridge này không đọc được; dùng phòng quản lý riêng **không mã hóa** trên Synapse cục bộ đã cách ly.
-6. Từ tài khoản `bridgeowner` trong Matrix, mời `@autobot-reader:matrix.autobot.internal` vào **chỉ các portal bạn được phép thu thập**. Không mời vào phòng quản lý. Dùng phiên đăng nhập Matrix khác của reader để chấp nhận lời mời. Trong Room Settings → Advanced lấy Room ID bắt đầu bằng `!`, dán vào danh sách Messenger trên dashboard. Reader không cần quyền quản trị phòng; không cấp quyền bridge, không sử dụng reader để gửi tin. Đừng gửi tin, typing, reaction hoặc read receipt từ client Matrix vào các portal; sau khi cấu hình xong đóng các client Matrix. `ephemeral_events=false` tắt chuyển tiếp typing/receipt từ Synapse qua appservice; nếu rebuild registration hãy giữ giá trị này.
+3. Log in to Matrix as `bridgeowner`. Open a **private management room** containing only you and `@facebookbot:matrix.autobot.internal`. In this room send `login messenger` and wait for the bot to ask for cookies. This is a Matrix command; **do not send it to a bridged Messenger room**. Use your own Meta account with 2FA enabled.
+4. Open a private window on **your own computer**, go to `https://www.messenger.com/` and log in normally. In DevTools → **Network** → **Fetch/XHR**, filter by `graphql`. Pick a request to the Meta site you logged in to and choose **Copy → Copy as cURL (POSIX)**, or **Copy as cURL** in Firefox. For the `login facebook` flow, do the same on `https://www.facebook.com/`. **Do not run this cURL command**, and do not paste it into a terminal, the dashboard or a paste service, or send it to anyone. Paste it directly into the private management room so the bot can parse it, as described in the [mautrix authentication docs](https://docs.mau.fi/bridges/go/meta/authentication.html). Cookies grant the same access as a login session; if your clipboard syncs to the cloud, turn that off first. Do this only on a Synapse server and computer you trust.
+5. After the bot confirms, delete/redact the cookie message if it is still visible, clear the clipboard and close the private window. Redaction **does not guarantee** removal from backups or the database. If Meta requires a checkpoint, handle it in the official Meta app or site; do not repeat logins automatically. Revoke the Meta session if you suspect a leak. There is no guarantee the account will not hit a checkpoint, even when only collecting messages. If the management room has Matrix encryption on, this bridge cannot read it; use a separate **unencrypted** management room on the isolated local Synapse.
+6. From the `bridgeowner` account in Matrix, invite `@autobot-reader:matrix.autobot.internal` to **only the portals you are allowed to collect from**. Do not invite it to the management room. Accept the invitations from a separate Matrix session for the reader. In Room Settings → Advanced, copy the Room ID that starts with `!` and paste it into the Messenger list on the dashboard. The reader needs no room admin rights; do not give it bridge permissions or use it to send messages. Do not send messages, typing indicators, reactions or read receipts from a Matrix client into the portals; close all Matrix clients once setup is done. `ephemeral_events=false` stops Synapse from forwarding typing/receipts through the appservice; keep this value if you rebuild the registration.
 
-Lấy access token bằng Python trên Ubuntu; script hỏi mật khẩu reader không hiện trên terminal, chỉ in token cho người vận hành. Dán vào `MATRIX_ACCESS_TOKEN` trong `.env`, rồi xóa clipboard. Nếu đăng xuất **thiết bị tạo token này** thì token sẽ hết hiệu lực; đây là thiết bị độc lập với phiên desktop dùng chấp nhận lời mời.
+Get the access token with Python on Ubuntu. The script asks for the reader's password without showing it and prints only the token. Paste it into `MATRIX_ACCESS_TOKEN` in `.env`, then clear the clipboard. Logging out **the device that created this token** invalidates it; this device is independent of the desktop session used to accept invitations.
 
 ```bash
 python3 - <<'PY'
@@ -93,7 +93,7 @@ import getpass, json, urllib.request
 payload = json.dumps({
     'type': 'm.login.password',
     'identifier': {'type': 'm.id.user', 'user': 'autobot-reader'},
-    'password': getpass.getpass('Mật khẩu Matrix reader: '),
+    'password': getpass.getpass('Matrix reader password: '),
     'initial_device_display_name': 'AutoBot ingest',
 }).encode()
 req = urllib.request.Request('http://127.0.0.1:8008/_matrix/client/v3/login', data=payload,
@@ -105,11 +105,11 @@ docker compose --profile messenger up -d --force-recreate autobot
 docker compose --profile messenger restart mautrix-meta
 ```
 
-Đợi **tin nhắn văn bản mới** gửi từ phía Messenger/Meta, không phải từ Matrix. Sync đầu tiên lấy cursor và bỏ snapshot lịch sử. Không đọc ciphertext của phòng Matrix mã hóa, không lấy attachment, reaction, edit hay tin đã xóa. `encryption.allow=false` là phía **Matrix**; bridge có thể giải mã tin đến từ **Meta** nếu phiên hợp lệ và Meta cho phép. AutoBot không tự vượt PIN, không khôi phục lịch sử mã hóa, không có mã gửi tin, đánh dấu đã đọc hay sửa dữ liệu trên Messenger. mautrix-meta upstream vẫn có khả năng gửi nếu người vận hành dùng client Matrix để nhập tin vào portal; đây không phải lớp sandbox chính sách của Meta.
+Wait for a **new text message** sent from the Messenger/Meta side, not from Matrix. The first sync takes a cursor and skips the history snapshot. AutoBot does not read ciphertext from encrypted Matrix rooms, or attachments, reactions, edits or deleted messages. `encryption.allow=false` refers to the **Matrix** side; the bridge can decrypt messages arriving from **Meta** if the session is valid and Meta allows it. AutoBot does not bypass PINs or restore encrypted history, and has no code to send messages, mark them as read or change data on Messenger. Upstream mautrix-meta can still send if the operator types into a portal from a Matrix client; this setup is not a sandbox that enforces Meta's policies.
 
-## 3. Cloudflare Tunnel và systemd
+## 3. Cloudflare Tunnel and systemd
 
-Không dùng Nginx/Certbot ở phương án này. Cloudflare cấp HTTPS ở edge; cloudflared chạy **trên Ubuntu host** và kết nối `127.0.0.1:8080`, không mở 80/443 inbound. Giữ outbound Cloudflare Tunnel (7844 TCP/UDP) và outbound HTTPS cho các upstream. Cài `cloudflared` bằng [gói Cloudflare cho Ubuntu](https://pkg.cloudflare.com/). Đăng nhập từ một tài khoản có quyền quản lý zone domain của bạn.
+This setup does not use Nginx or Certbot. Cloudflare provides HTTPS at the edge; cloudflared runs **on the Ubuntu host** and connects to `127.0.0.1:8080`, so inbound 80/443 stay closed. Allow outbound Cloudflare Tunnel traffic (7844 TCP/UDP) and outbound HTTPS to the upstream services. Install `cloudflared` from [Cloudflare's Ubuntu package](https://pkg.cloudflare.com/). Log in with an account that can manage your domain's zone.
 
 ```bash
 cd /opt/autobot
@@ -127,7 +127,7 @@ sudo cloudflared --config /etc/cloudflared/config.yml service install
 sudo systemctl enable --now cloudflared
 ```
 
-Nếu đã có record `autobot`, kiểm tra trước khi xóa record cũ rồi chạy lại `route dns`. Không copy `cert.pem` quản trị zone vào thư mục app. Kiểm tra rule `/internal` không đi qua Tunnel. Đảm bảo Cloudflare không có Cache Rule ép cache hostname này. **Khuyến nghị Cloudflare Access:** Zero Trust → Access → Applications → Add application → Self-hosted → `autobot.example.com`; tạo policy Allow chỉ email/nhóm của bạn, không để Bypass cho Everyone. Giữ cả session login của AutoBot.
+If an `autobot` record already exists, check it before deleting the old one and running `route dns` again. Do not copy the zone's `cert.pem` into the app folder. Check that `/internal` is not reachable through the Tunnel. Make sure no Cloudflare Cache Rule forces caching on this hostname. **Cloudflare Access is recommended:** Zero Trust → Access → Applications → Add application → Self-hosted → `autobot.example.com`; create an Allow policy for your email or group only, and never Bypass for Everyone. Keep AutoBot's own login as well.
 
 ```bash
 sudo install -m 0644 deploy/autobot.service /etc/systemd/system/autobot.service
@@ -136,45 +136,45 @@ sudo systemctl enable --now autobot
 docker compose --profile messenger ps
 ```
 
-Nếu không cài Messenger, sửa `/opt/autobot/deploy/profiles.env` thành `COMPOSE_PROFILES=` trước khi enable systemd. Compose quản lý restart container; chỉ chạy một worker Uvicorn và một replica AutoBot. Khi đổi `.env`, chạy `sudo systemctl restart autobot`; nếu dùng Messenger, restart thêm bridge khi cần phát lại trạng thái Meta. Với cấu hình trong web, không cần restart.
+If you did not install Messenger, change `/opt/autobot/deploy/profiles.env` to `COMPOSE_PROFILES=` before enabling systemd. Compose handles container restarts; run only one Uvicorn worker and one AutoBot replica. After changing `.env`, run `sudo systemctl restart autobot`; with Messenger, also restart the bridge when the Meta status needs to be sent again. Settings changed in the web UI need no restart.
 
-`OPENAI_BASE_URL` và `OPENAI_MODEL` trong `.env` là giá trị mặc định trước khi lưu cấu hình lần đầu. Sau khi lưu, SQLite giữ giá trị đã chọn; muốn đổi endpoint sang origin mới, cập nhật allowlist ở `.env`, restart rồi đổi URL trong dashboard. Giữ origin đang dùng trong allowlist đến khi chuyển xong.
+`OPENAI_BASE_URL` and `OPENAI_MODEL` in `.env` are defaults until settings are first saved. After that, SQLite keeps the chosen values; to move the endpoint to a new origin, update the allowlist in `.env`, restart, then change the URL on the dashboard. Keep the current origin in the allowlist until the switch is done.
 
-## 4. Chat hai chiều qua Facebook Page (tùy chọn)
+## 4. Two-way chat through a Facebook Page (optional)
 
-Đây là **Facebook Page + Graph API chính thức**, độc lập với mautrix-meta. Không dùng cookie Meta, token Matrix hay tài khoản cá nhân làm danh tính gửi. Nếu để trống các biến `FB_*` và `MY_FB_PSID`, tính năng trả lời không chạy. Nên dùng một Page dành riêng cho trợ lý; Page chỉ phản hồi tài khoản đã cấu hình.
+This uses the **official Facebook Page + Graph API** and is independent of mautrix-meta. It does not send with Meta cookies, a Matrix token or a personal account. If the `FB_*` variables and `MY_FB_PSID` are empty, replies are disabled. A Page dedicated to the assistant is recommended; it replies only to the configured account.
 
-1. Trong [Meta for Developers](https://developers.facebook.com/apps/), tạo/chọn app hỗ trợ **Messenger Platform**, kết nối Page do bạn quản lý. Trong Messenger → Settings / API Setup, tạo **Page Access Token** cho Page đó (`pages_messaging`) và lưu vào `FB_PAGE_ACCESS_TOKEN`. Dùng **Page ID** hoặc lấy ID bằng `GET /me?fields=id,name` với token của Page, lưu vào `FB_PAGE_ID`. Lấy `FB_APP_SECRET` từ **App Settings → Basic → App Secret**. Với tài khoản không có vai trò app, Meta có thể yêu cầu Live mode, Advanced Access và App Review; đối với bot một người, thử trước bằng tài khoản có vai trò phù hợp trên app và Page.
-2. Dùng `openssl rand -hex 32` để **tự tạo** `FB_VERIFY_TOKEN`. Điền vào `.env` và áp dụng bản build mới:
+1. In [Meta for Developers](https://developers.facebook.com/apps/), create or choose an app that supports the **Messenger Platform** and connect a Page you manage. In Messenger → Settings / API Setup, create a **Page Access Token** for that Page (`pages_messaging`) and save it in `FB_PAGE_ACCESS_TOKEN`. Use the **Page ID**, or get it with `GET /me?fields=id,name` and the Page token, and save it in `FB_PAGE_ID`. Get `FB_APP_SECRET` from **App Settings → Basic → App Secret**. For accounts without a role on the app, Meta may require Live mode, Advanced Access and App Review; for a one-person bot, try first with an account that has a suitable role on the app and Page.
+2. Use `openssl rand -hex 32` to **generate** `FB_VERIFY_TOKEN` yourself. Add it to `.env` and apply the new build:
 
    ```bash
    cd /opt/autobot
    docker compose up -d --build autobot
    ```
 
-3. Nếu bật **Cloudflare Access**, tạo một application cụ thể hơn cho `autobot.example.com/webhook/messenger`, với policy **Bypass chỉ trên đường dẫn webhook**. Meta không thể đăng nhập Access. Giữ policy Allow riêng cho dashboard, tránh Bypass cả hostname và không mở `/internal`. Đảm bảo không có Worker/WAF bắt challenge trình duyệt hoặc thay đổi byte payload ở đường dẫn webhook; không ghi log query `hub.verify_token` hay body chứa tin nhắn vào Cloudflare/observability nếu bạn đã bật các dịch vụ đó.
-4. Trong Messenger → Webhooks, nhập callback **`https://autobot.example.com/webhook/messenger`** và Verify Token giống `.env`. Subscribe field **`messages`** ở object **Page**, rồi subscribe app cho đúng Page trong phần Page subscriptions (Meta yêu cầu `pages_manage_metadata` nếu đăng ký qua Graph API). GET xác minh vẫn hoạt động trước khi bạn có PSID; POST có chữ ký hợp lệ được ACK nhưng không xử lý câu hỏi khi chưa có PSID.
-5. Từ **tài khoản cá nhân** trong Messenger, gửi một câu dễ nhận ra vào Page (không gửi dưới danh tính Page). Trong [Graph API Explorer](https://developers.facebook.com/tools/explorer/), chọn đúng app và **Page Access Token**, gọi `GET /me/conversations?platform=messenger&fields=participants,messages.limit(5){from,message}`. Tìm câu vừa gửi và lấy `from.id` của **người gửi**, không lấy ID của Page hay ID profile công khai. Đó là PSID (tương ứng `sender.id` trong webhook tin đến). Nếu không thấy hội thoại, kiểm tra token/quyền, vai trò app và phân trang kết quả. Đặt `MY_FB_PSID` trong `.env` rồi chạy lại `docker compose up -d autobot`. Đừng chia sẻ token, phản hồi Graph Explorer hoặc bật log toàn bộ webhook để tìm PSID.
-6. Nhắn `/status` để kiểm tra phản hồi, rồi thử **“Có tin gì quan trọng từ sáng giờ?”** hoặc **“Tìm tin nhắn nhắc tới lịch họp”**. `/tomtat` xác nhận mã lượt ngay; nếu có tin cần tóm tắt, báo cáo sẽ lưu trên dashboard và gửi qua Messenger khi còn trong cửa sổ 24 giờ. Thử nhắn từ tài khoản khác để xác nhận Page không phản hồi.
+3. If **Cloudflare Access** is on, create a more specific application for `autobot.example.com/webhook/messenger` with a **Bypass policy on the webhook path only**. Meta cannot log in through Access. Keep the separate Allow policy for the dashboard; do not bypass the whole hostname or expose `/internal`. Make sure no Worker or WAF issues a browser challenge or changes payload bytes on the webhook path; do not log the `hub.verify_token` query or message bodies in Cloudflare or observability services if you use them.
+4. In Messenger → Webhooks, enter the callback **`https://autobot.example.com/webhook/messenger`** and the same Verify Token as in `.env`. Subscribe to the **`messages`** field of the **Page** object, then subscribe the app to the right Page under Page subscriptions (Meta requires `pages_manage_metadata` when subscribing through the Graph API). The GET verification works before you have a PSID; a correctly signed POST is acknowledged, but questions are not processed until a PSID is set.
+5. From your **personal account** in Messenger, send the Page a recognizable sentence (not as the Page). In the [Graph API Explorer](https://developers.facebook.com/tools/explorer/), choose the right app and **Page Access Token**, then call `GET /me/conversations?platform=messenger&fields=participants,messages.limit(5){from,message}`. Find that sentence and take the **sender's** `from.id`, not the Page ID or a public profile ID. That is the PSID (it matches `sender.id` in incoming webhooks). If the conversation is missing, check the token and permissions, app roles and result paging. Set `MY_FB_PSID` in `.env` and run `docker compose up -d autobot` again. Do not share the token or Graph Explorer responses, or log entire webhooks to find the PSID.
+6. Send `/status` to check the reply, then try **“Có tin gì quan trọng từ sáng giờ?”** (Anything important since this morning?) or **“Tìm tin nhắn nhắc tới lịch họp”** (Find messages about the meeting schedule). `/tomtat` (summarize) confirms a run ID immediately; if there are messages to summarize, the report is saved on the dashboard and sent through Messenger while the 24-hour window is open. Send a message from another account to confirm that the Page does not reply.
 
-Báo cáo gồm một mục **⭐ Quan trọng** chung, sau đó là tóm tắt riêng cho từng người/kênh chat, có tên ở đầu. Câu hỏi thường do `OPENAI_MODEL` trả lời; câu hỏi cần tư vấn hoặc phân tích phức tạp (hoặc bắt đầu bằng `/tuvan`) được chuyển sang model tư vấn: bản `*-sol` mới nhất mà key liệt kê được ở `/models`, hoặc `OPENAI_ADVISOR_MODEL`. Nếu model tư vấn lỗi, bot dùng lại `OPENAI_MODEL` với `OPENAI_REASONING_EFFORT` và ghi chú điều đó trong câu trả lời.
+Each report has one shared **⭐ Quan trọng** (Important) section, followed by a separate summary for each person or channel, headed by its name. Ordinary questions are answered by `OPENAI_MODEL`; questions that need advice or complex analysis (or start with `/tuvan`, "advise") go to the advisor model: the newest `*-sol` version the key lists in `/models`, or `OPENAI_ADVISOR_MODEL`. If the advisor model fails, the bot falls back to `OPENAI_MODEL` with `OPENAI_REASONING_EFFORT` and says so in the answer.
 
-AI dùng mẫu tin mới nhất và kết quả tìm theo từ khóa trong 30 ngày, chỉ từ nguồn hiện vẫn được cho phép; không có bộ nhớ hội thoại giữa các câu hỏi. Câu hỏi và đoạn trích được gửi cho endpoint AI đã cấu hình, câu trả lời được gửi qua Meta. Chỉ bật cho nguồn bạn được phép chia sẻ theo cách này. Chỉ trả lời trong cửa sổ 24 giờ bằng `RESPONSE`; bản tin dùng `UPDATE`. Worker xóa nội dung câu hỏi sau xử lý và giữ ID chống trùng đến hết cửa sổ. Nếu Graph API lỗi, xem log `Page Chat` và gửi câu hỏi mới sau khi xử lý sự cố. Nếu Meta ngừng phiên bản `v21.0`, cập nhật `SEND_URL` trong `app/page_delivery.py` theo tài liệu Send API.
+The AI uses a sample of the latest messages plus keyword search results from the past 30 days, only from sources that are still allowed; there is no conversation memory between questions. The question and excerpts go to the configured AI endpoint, and the answer is sent through Meta. Enable this only for sources you are allowed to share this way. Answers are sent only within the 24-hour window, using `RESPONSE`; digests use `UPDATE`. The worker deletes the question text after processing and keeps its ID until the window ends to prevent duplicates. If the Graph API fails, check the `Page Chat` log and send a new question once the problem is fixed. If Meta retires version `v21.0`, update `SEND_URL` in `app/page_delivery.py` according to the Send API docs.
 
-## 5. Vận hành và kiểm chứng
+## 5. Operation and verification
 
-- Bản tin định kỳ xử lý tin chưa được tóm tắt theo khoảng cấu hình, mặc định 120 phút, tính từ đầu ngày địa phương. Báo cáo sáng mặc định `30 7 * * *`, nhắc lại các tin của 24 giờ gần nhất kể cả đã tóm tắt. Slot trùng không được xếp lại; lượt lịch bị lỡ quá 5 phút không được chạy bù. Tin chưa xử lý vẫn nằm trong hàng đợi dữ liệu cho lượt tiếp theo. Tắt tự động không hủy lượt đã xếp. Không gửi bản tin rỗng.
-- Mỗi lượt chia lô khi có nhiều tin. Bản tin, cờ đã tóm tắt và tiến độ lượt được lưu cùng giao dịch SQLite trước khi gửi. Nếu AutoBot chưa nhận được tin văn bản của bạn gửi cho Page trong 24 giờ qua, hoặc Meta từ chối gửi, bản tin vẫn có trên dashboard. Không tự gửi bù khi bạn nhắn lại. Lỗi tạo báo cáo AI vẫn được thử lại sau 60 giây.
-- Dashboard cập nhật theo nhịp 6 giây khi tab hiển thị. Trạng thái **Messenger Bridge** lấy từ webhook mautrix; khi chưa có sự kiện hoặc thông tin quá hạn sẽ hiện chưa có tín hiệu. **Đồng bộ Matrix** chỉ cho biết `/sync` hoạt động. Whitelist tác động đến tin mới thu thập, không xóa dữ liệu đã lưu. `is_summarized` không phản ánh dấu đã đọc ở Discord/Messenger.
-- Smoke test: đăng nhập dashboard → lưu whitelist → gửi tin văn bản mẫu → đối chiếu trong **Tin nhắn** → bấm **Quét & Tóm tắt ngay** → kiểm tra báo cáo và cờ đã tóm tắt. Để thử giao bản tin, nhắn `/status` vào Page trước rồi kiểm tra Messenger sau lần quét.
-- Xem lỗi với `docker compose logs --tail 100 autobot`, `docker compose --profile messenger logs --tail 100 mautrix-meta` và `journalctl -u cloudflared -n 100`. Kiểm tra log tại server; không đăng nguyên log chứa bí mật hoặc nội dung chat.
-- Dữ liệu SQLite/Matrix không được ứng dụng mã hóa khi lưu. Chỉ thu nhóm có quyền, thông báo người tham gia theo chính sách của bạn, không thu nhóm dùng chia sẻ OTP/bí mật. Tin nhắn được gửi đến AI; bản tin có thể được gửi đến Meta. Dùng disk/backup mã hóa, giữ quyền quản trị Docker giới hạn và tự đặt thời hạn lưu.
+- Scheduled digests process messages not yet summarized at the configured interval, 120 minutes by default, counted from the start of the local day. The morning report defaults to `30 7 * * *` and covers the last 24 hours, including messages already summarized. Duplicate slots are not queued again; a scheduled run missed by more than 5 minutes is not made up. Unprocessed messages stay queued for the next run. Turning automation off does not cancel runs already queued. Empty digests are not sent.
+- A run is split into batches when there are many messages. The digest, the summarized flags and the run's progress are saved in one SQLite transaction before sending. If AutoBot has not received a text message from you to the Page in the last 24 hours, or Meta refuses delivery, the digest is still on the dashboard. It is not sent later when you message again. Failed AI reports are retried after 60 seconds.
+- The dashboard refreshes every 6 seconds while its tab is visible. The **Messenger Bridge** status comes from the mautrix webhook; with no events or stale data it shows no signal. **Đồng bộ Matrix** (Matrix sync) only tells you that `/sync` works. The whitelist affects newly collected messages and does not delete saved data. `is_summarized` does not reflect the read status on Discord/Messenger.
+- Smoke test: log in to the dashboard → save the whitelist → send a sample text message → find it under **Tin nhắn** (Messages) → click **Quét & Tóm tắt ngay** (Scan & summarize now) → check the report and the summarized flag. To test digest delivery, send `/status` to the Page first, then check Messenger after the scan.
+- View errors with `docker compose logs --tail 100 autobot`, `docker compose --profile messenger logs --tail 100 mautrix-meta` and `journalctl -u cloudflared -n 100`. Read logs on the server; do not post raw logs that contain secrets or chat content.
+- The app does not encrypt SQLite/Matrix data at rest. Collect only from groups you have permission for, inform participants according to your policy, and do not collect from groups used to share OTPs or secrets. Messages are sent to the AI; digests may be sent to Meta. Use encrypted disks and backups, limit Docker admin access and set your own retention period.
 
-Khi nâng cấp từ bản cũ, sao lưu SQLite trước. Bản mới tự chuyển schema, giữ lịch sử và lưu trạng thái gửi Messenger riêng. Chỉ giữ các biến còn dùng theo `.env.example`, rồi chạy `docker compose up -d --build autobot`.
+When upgrading from an older version, back up SQLite first. The new version migrates the schema, keeps history and stores Messenger delivery status separately. Keep only the variables still used in `.env.example`, then run `docker compose up -d --build autobot`.
 
-Backup nhất quán: dừng stack, lưu `runtime/` và volume SQLite (gồm file phụ WAL nếu có), lưu `.env` riêng và mã hóa tất cả trước khi chuyển khỏi máy. Không dùng `docker compose down -v` khi còn cần dữ liệu. Backup/recovery và kiểm tra cập nhật image/dependency trước khi nâng cấp.
+For a consistent backup: stop the stack, save `runtime/` and the SQLite volume (including WAL files if present), save `.env` separately, and encrypt everything before moving it off the machine. Do not use `docker compose down -v` while you still need the data. Test backup and recovery, and check image and dependency updates, before upgrading.
 
-### Kiểm thử local
+### Local testing
 
 ```bash
 python3 -m venv .venv

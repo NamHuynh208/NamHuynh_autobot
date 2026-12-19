@@ -1,50 +1,50 @@
 # NamHuynh_autobot
 
-AutoBot gom tin nhắn văn bản từ **Discord** và **Messenger** vào SQLite, dùng AI (API tương thích OpenAI) để tạo bản tin tóm tắt tiếng Việt theo lịch, hiển thị trên dashboard web và gửi báo cáo qua **Facebook Page Messenger**.
+AutoBot collects text messages from **Discord** and **Messenger** into SQLite, uses AI (an OpenAI-compatible API) to write scheduled Vietnamese digests, shows them on a web dashboard and sends reports through **Facebook Page Messenger**.
 
-## Tính năng
+## Features
 
-- Thu thập tin nhắn Discord (lọc theo Server ID / Channel ID, hỗ trợ danh sách bỏ qua).
-- Thu thập tin nhắn Messenger qua Synapse + mautrix-meta (profile Compose `messenger`, tùy chọn).
-- Tóm tắt bằng AI theo lịch, lưu lịch sử báo cáo trong SQLite.
-- Dashboard web (FastAPI + HTML/CSS/JS thuần, không cần build Node) có đăng nhập admin.
-- Chat với Facebook Page: hỏi đáp trên dữ liệu đã thu, lệnh nhanh như `/tomtat`, `/status`.
-- Deploy bằng Docker Compose + systemd + Cloudflare Tunnel.
+- Collects Discord messages (filtered by Server ID / Channel ID, with an ignore list).
+- Collects Messenger messages through Synapse + mautrix-meta (Compose profile `messenger`, optional).
+- Scheduled AI summaries, with report history kept in SQLite.
+- Web dashboard (FastAPI + plain HTML/CSS/JS, no Node build) with admin login.
+- Chat with the Facebook Page: ask questions about collected data, quick commands such as `/tomtat` (summarize) and `/status`.
+- Deployment with Docker Compose + systemd + Cloudflare Tunnel.
 
-## Cấu trúc
+## Structure
 
 ```text
 .
-├── autobot/            # Mã nguồn chính (xem autobot/README.md để cài đặt chi tiết)
+├── autobot/            # Main source (see autobot/README.md for detailed setup)
 │   ├── app/            # FastAPI, listener Discord/Matrix, AI, dashboard
 │   ├── deploy/         # systemd, Cloudflare Tunnel, bootstrap Matrix
-│   ├── tests/          # unittest, không cần token thật
-│   ├── .env.example    # Mẫu biến môi trường
+│   ├── tests/          # unittest, no real tokens needed
+│   ├── .env.example    # Sample environment variables
 │   └── docker-compose.yml, Dockerfile, requirements.txt
-├── memory/             # Ghi chú tiến độ dự án
+├── memory/             # Project progress notes
 └── DESIGN.md, PRODUCT.md
 ```
 
-## Bắt đầu nhanh
+## Quick start
 
 ```bash
 cd autobot
-cp .env.example .env      # điền ADMIN_PASSWORD, OPENAI_API_KEY, token... (KHÔNG commit .env)
+cp .env.example .env      # fill in ADMIN_PASSWORD, OPENAI_API_KEY, tokens... (do NOT commit .env)
 docker compose up -d autobot
 curl -fsS http://127.0.0.1:8080/healthz
 ```
 
-Chạy test:
+Run the tests:
 
 ```bash
 cd autobot
 python -m unittest discover tests
 ```
 
-Hướng dẫn đầy đủ (Messenger bridge, Facebook Page webhook, Cloudflare Tunnel, systemd): [autobot/README.md](autobot/README.md).
+Full guide (Messenger bridge, Facebook Page webhook, Cloudflare Tunnel, systemd): [autobot/README.md](autobot/README.md).
 
-## Bảo mật
+## Security
 
-- Mọi bí mật nằm trong `autobot/.env` (đã bị `.gitignore`); repo chỉ chứa `autobot/.env.example` với giá trị trống.
-- `runtime/` và `data/` (session Meta, DB Synapse, SQLite) không được commit.
-- `DISCORD_USER_TOKEN` là token tài khoản cá nhân (self-bot) — vi phạm điều khoản Discord và có thể bị khóa tài khoản; để trống nếu không chấp nhận rủi ro.
+- All secrets live in `autobot/.env` (ignored by `.gitignore`); the repository contains only `autobot/.env.example` with empty values.
+- `runtime/` and `data/` (Meta session, Synapse DB, SQLite) are never committed.
+- `DISCORD_USER_TOKEN` is a personal account token (self-bot). This violates Discord's terms and can get the account banned; leave it empty if you do not accept the risk.
