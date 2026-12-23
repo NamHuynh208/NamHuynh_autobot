@@ -21,7 +21,6 @@ AutoBot collects text messages from **Discord** and **Messenger** into SQLite, u
 │   ├── tests/          # unittest, no real tokens needed
 │   ├── .env.example    # Sample environment variables
 │   └── docker-compose.yml, Dockerfile, requirements.txt
-├── memory/             # Project progress notes
 └── DESIGN.md, PRODUCT.md
 ```
 
