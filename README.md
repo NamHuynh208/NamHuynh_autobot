@@ -1,5 +1,7 @@
 # NamHuynh_autobot
 
+[![CI](https://github.com/NamHuynh208/NamHuynh_autobot/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/NamHuynh208/NamHuynh_autobot/actions/workflows/ci.yml)
+
 AutoBot collects text messages from **Discord** and **Messenger** into SQLite, uses AI (an OpenAI-compatible API) to write scheduled Vietnamese digests, shows them on a web dashboard and sends reports through **Facebook Page Messenger**.
 
 **Live demo:** https://autobot.namprojects.site/demo (the real dashboard on made-up messages, no account needed). The interface is in Vietnamese.
