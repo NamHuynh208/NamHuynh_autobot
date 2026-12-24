@@ -13,7 +13,7 @@ from urllib.parse import urlsplit
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, ValidationError
 from starlette.middleware.trustedhost import TrustedHostMiddleware
@@ -82,11 +82,13 @@ async def protect(request, call_next):
         if request.url.path != "/internal/meta-status" and request.headers.get("origin") != PUBLIC_ORIGIN:
             return JSONResponse({"detail": "Origin không hợp lệ."}, 403)
     response = await call_next(request)
+    connect = "'none'" if request.url.path == "/demo" else "'self'"
+    cache = "public, max-age=2592000" if request.url.path.startswith("/static/fonts/") else "no-store"
     response.headers.update({
-        "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer",
+        "Cache-Control": cache, "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer",
         "X-Frame-Options": "DENY",
-        "Content-Security-Policy": "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; "
-                                   "img-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
+        "Content-Security-Policy": f"default-src 'none'; script-src 'self'; style-src 'self'; connect-src {connect}; "
+                                   "img-src 'self'; font-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
     })
     if SECURE:
         response.headers["Strict-Transport-Security"] = "max-age=31536000"
@@ -118,6 +120,15 @@ def admin(request: Request):
 @app.get("/", include_in_schema=False)
 async def page(request: Request):
     return FileResponse(STATIC.parent / ("dashboard.html" if authenticated(request) else "login.html"))
+
+
+@app.get("/demo", include_in_schema=False)
+async def demo_page():
+    # Inject demo interceptors before dashboard.js so every fetch stays in the browser.
+    html = (STATIC.parent / "dashboard.html").read_text("utf-8")
+    target = '<script src="/static/dashboard.js" defer></script>'
+    injected = '<script src="/static/demo/kit.js" defer></script><script src="/static/demo/demo.js" defer></script>'
+    return HTMLResponse(html.replace(target, injected + target, 1))
 
 
 @app.get("/healthz")

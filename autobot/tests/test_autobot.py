@@ -1,5 +1,6 @@
 import json
 import os
+import re
 import tempfile
 import time
 import unittest
@@ -165,3 +166,40 @@ class WebTests(unittest.TestCase):
                 self.assertEqual(client.get("/api/overview").json()["services"]["meta"], "CONNECTED")
                 self.assertEqual(client.post("/api/logout", headers=ORIGIN, json={}).status_code, 200)
                 self.assertEqual(client.get("/api/overview").status_code, 401)
+
+    def test_demo_page_is_public_and_isolated(self):
+        with tempfile.TemporaryDirectory() as temp, patch.dict(os.environ, {
+            "ADMIN_PASSWORD": "Local test password (not for production)", "DATABASE_PATH": str(Path(temp) / "test.db"),
+            "DISCORD_USER_TOKEN": "", "MATRIX_ACCESS_TOKEN": "",
+        }):
+            with TestClient(app, base_url=PUBLIC_ORIGIN) as client:
+                demo = client.get("/demo")
+                self.assertEqual(demo.status_code, 200)
+                self.assertIn("connect-src 'none'", demo.headers["content-security-policy"])
+                self.assertEqual(demo.headers["x-content-type-options"], "nosniff")
+                self.assertEqual(demo.headers["x-frame-options"], "DENY")
+                self.assertEqual(demo.headers["referrer-policy"], "no-referrer")
+                self.assertEqual(demo.headers["cache-control"], "no-store")
+                kit_at = demo.text.index("/static/demo/kit.js")
+                data_at = demo.text.index("/static/demo/demo.js")
+                app_at = demo.text.index("/static/dashboard.js")
+                self.assertTrue(kit_at < data_at < app_at)
+                self.assertEqual(client.get("/static/demo/kit.js").status_code, 200)
+                self.assertEqual(client.get("/static/demo/demo.js").status_code, 200)
+                css = client.get("/static/style.css").text
+                pages = demo.text + client.get("/").text
+                for path in {*re.findall(r"url\(([^)]+)\)", css), *re.findall(r"/static/(art/[^\"]+)", pages)}:
+                    self.assertEqual(client.get(f"/static/{path}").status_code, 200, path)
+                self.assertIn("font-src 'self'", demo.headers["content-security-policy"])
+                self.assertNotIn(" style=", pages)
+                home = client.get("/")
+                self.assertEqual(home.status_code, 200)
+                self.assertNotIn("/static/demo/", home.text)
+                self.assertIn("connect-src 'self'", home.headers["content-security-policy"])
+                other = client.get("/demoX")
+                self.assertEqual(other.status_code, 404)
+                self.assertIn("connect-src 'self'", other.headers["content-security-policy"])
+                overview = client.get("/api/overview")
+                self.assertEqual(overview.status_code, 401)
+                self.assertIn("connect-src 'self'", overview.headers["content-security-policy"])
+                self.assertEqual(client.get("/demo/../api/overview").status_code, 401)

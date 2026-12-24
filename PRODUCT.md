@@ -24,4 +24,4 @@ Dashboard riêng tại `autobot.example.com`, đăng nhập bằng mật khẩu.
 
 ## Brand Commitments
 
-Giao diện nền trắng, gọn, hiện đại, chữ hệ thống kiểu Apple/Inter, tiếng Việt.
+Giao diện tiếng Việt kiểu máy tính để bàn pastel: cửa sổ ứng dụng, mây, giấy thư, robot AutoBot. Chi tiết trong `DESIGN.md`.

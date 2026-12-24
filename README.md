@@ -2,6 +2,8 @@
 
 AutoBot collects text messages from **Discord** and **Messenger** into SQLite, uses AI (an OpenAI-compatible API) to write scheduled Vietnamese digests, shows them on a web dashboard and sends reports through **Facebook Page Messenger**.
 
+**Live demo:** https://autobot.namprojects.site/demo (the real dashboard on made-up messages, no account needed). The interface is in Vietnamese.
+
 ## Features
 
 - Collects Discord messages (filtered by Server ID / Channel ID, with an ignore list).
